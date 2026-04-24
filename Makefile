@@ -1,4 +1,4 @@
-SUBDIRS := atlantis bass monkey1 monkey2 MortalKombat gobliiins Flashback
+SUBDIRS := atlantis bass monkey1 monkey2 MortalKombat gobliiins Flashback amigaos32
 
 .PHONY: all write clean $(SUBDIRS)
 all: $(SUBDIRS)

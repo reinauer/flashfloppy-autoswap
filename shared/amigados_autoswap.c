@@ -67,6 +67,10 @@ static char ff_unit_name[4] = "dfx:";
 static uint8_t ff_unit;
 static uint8_t ciabprb;
 
+#ifndef VOLNAME_PREFIX
+#define VOLNAME_PREFIX ""
+#endif
+
 #ifdef DEBUG
 
 #define BAUD 115200
@@ -549,6 +553,9 @@ static void ff_unit_unlock(void)
 
 static int disknr_from_filename(const char *name);
 static int disknr_from_volname(const char *volname);
+#ifdef IMAGE_BY_NAME
+static const char *image_name_from_disknr(int disknr);
+#endif
 
 static bool_t disk_change(int disknr)
 {
@@ -592,6 +599,17 @@ static bool_t disk_change(int disknr)
         dac = (struct da_cmd_sector *)((uint8_t *)track_buffer + 128);
         da_cmd.cmd = CMD_SELECT_NAME;
         memcpy(dac, &da_cmd, sizeof(da_cmd));
+#ifdef IMAGE_BY_NAME
+        {
+            const char *image_name = image_name_from_disknr(disknr);
+            if (image_name == NULL) {
+                dbg("Unknown Image!\n");
+                goto fail;
+            }
+            nr = sprintf((char *)dac->param, "%s%s",
+                         image_prefix, image_name);
+        }
+#else
         if (disknr == 0) {
             nr = sprintf((char *)dac->param, "%sSave%s",
                          image_prefix, image_suffix);
@@ -599,6 +617,7 @@ static bool_t disk_change(int disknr)
             nr = sprintf((char *)dac->param, "%s%02u%s",
                          image_prefix, disknr, image_suffix);
         }
+#endif
         write_sector(0, (uint8_t *)dac, 9 + nr);
 
         ff_unit_unlock();
@@ -610,6 +629,23 @@ static bool_t disk_change(int disknr)
 fail:
     nest = 0;
     return FALSE;
+}
+
+static bool_t disk_change_from_filename(char *name)
+{
+    int disknr;
+
+    if (name == NULL)
+        return FALSE;
+
+    if (strstr(name, "nil:") || strstr(name, "NIL:"))
+        return FALSE;
+
+    disknr = disknr_from_filename(name);
+    if (disknr == -1)
+        return FALSE;
+
+    return disk_change(disknr);
 }
 
 #define LIBHOOK(name)                           \
@@ -631,18 +667,10 @@ void c_Open(uint32_t d1, uint32_t d2) attribute_used;
 void c_Open(uint32_t d1, uint32_t d2)
 {
     char *name = (char *)d1;
-    int disknr;
 
     dbg("Open [%s] -> ", name);
 
-    if (strstr(name, "nil:"))
-        goto out;
-
-    disknr = disknr_from_filename(name);
-    if (disknr == -1)
-        goto out;
-
-    if (!disk_change(disknr))
+    if (!disk_change_from_filename(name))
         goto out;
 
 #if PRISTINE_NAMEBUF != 1
@@ -658,6 +686,19 @@ void c_Open(uint32_t d1, uint32_t d2)
 out:
     dbg("[%s]\n", name);
 }
+
+#ifdef HOOK_LOCK
+LIBHOOK(Lock);
+void c_Lock(uint32_t d1, uint32_t d2) attribute_used;
+void c_Lock(uint32_t d1, uint32_t d2)
+{
+    char *name = (char *)d1;
+
+    dbg("Lock [%s] -> ", name);
+    (void)disk_change_from_filename(name);
+    dbg("[%s]\n", name);
+}
+#endif
 
 void hook_DisplayAlert(void);
 asm (
@@ -734,7 +775,7 @@ int main(void)
     struct Library *dos = (struct Library *)DOSBase;
     uint16_t *p;
     uint32_t target;
-    char *s, *volname;
+    char *volname;
     struct da_status_sector *dass;
     int unit, retries;
 
@@ -768,14 +809,33 @@ int main(void)
     /* Read the special volume-name sector. */
     if ((retries >= 3) || !(volname = read_sector(1, FALSE)))
         goto unlock_and_fail;
-    snprintf(image_prefix, sizeof(image_prefix), volname);
-    if (!(s = strstr(image_prefix, "01")))
-        goto unlock_and_fail;
+    snprintf(image_prefix, sizeof(image_prefix), "%s", volname);
+#ifdef IMAGE_BY_NAME
+    {
+        char *p, *last = NULL;
+        for (p = image_prefix; *p != '\0'; p++)
+            if ((*p == '/') || (*p == '\\'))
+                last = p;
+        if (last != NULL) {
+            last[1] = '\0';
+        } else {
+            image_prefix[0] = '\0';
+        }
+        image_suffix = image_prefix;
+        dbg("Image Path \"%s\"\n", image_prefix);
+    }
+#else
+    {
+        char *s;
+        if (!(s = strstr(image_prefix, "01")))
+            goto unlock_and_fail;
     /* Extract the image-name pattern. */
-    dbg("Volume \"%s\" -> ", image_prefix);
-    *s = '\0';
-    image_suffix = s+2;
-    dbg("\"%sxx%s\"\n", image_prefix, image_suffix);
+        dbg("Volume \"%s\" -> ", image_prefix);
+        *s = '\0';
+        image_suffix = s+2;
+        dbg("\"%sxx%s\"\n", image_prefix, image_suffix);
+    }
+#endif
     ff_unit_unlock();
 
     /* dos.library Open: 
@@ -807,6 +867,20 @@ int main(void)
         *p++ = target;
         Permit();
     }
+
+#ifdef HOOK_LOCK
+    if (dos->lib_Version >= 36) {
+        Forbid();
+        target = (uint32_t)SetFunction((struct Library *)DOSBase, -0x54,
+                                       (APTR)hook_Lock);
+        p = (uint16_t *)hook_Lock;
+        while (*p++ != 0x4ef9)
+            continue;
+        *p++ = target >> 16;
+        *p++ = target;
+        Permit();
+    }
+#endif
 
     /* Hook DOS Alerts. */
     IntuitionBase = (struct IntuitionBase *)

@@ -1,0 +1,11 @@
+AmigaOS32-FFAS
+AmigaOS32-FFAS-v*.zip
+Install3.2.blkdev
+Install3.2.bootcode
+Install3.2.xdfmeta
+amigaos32_autoswap
+amigaos32_autoswap_1
+amigaos32_autoswap_2
+amigaos32_autoswap_entry.S
+crc.c
+libnix.c
