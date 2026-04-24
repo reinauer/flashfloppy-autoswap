@@ -3,6 +3,10 @@ AmigaOS32-FFAS-v*.zip
 Install3.2.blkdev
 Install3.2.bootcode
 Install3.2.xdfmeta
+Update3.2.3
+Update3.2.3.blkdev
+Update3.2.3.bootcode
+Update3.2.3.xdfmeta
 amigaos32_autoswap
 amigaos32_autoswap_1
 amigaos32_autoswap_2

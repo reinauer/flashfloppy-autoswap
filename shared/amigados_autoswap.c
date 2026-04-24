@@ -700,6 +700,56 @@ void c_Lock(uint32_t d1, uint32_t d2)
 }
 #endif
 
+#ifdef HOOK_VOLUME_REQUEST
+static bool_t disk_change_from_volreq(char *name)
+{
+    int disknr;
+
+    if (name == NULL)
+        return FALSE;
+
+    disknr = disknr_from_filename(name);
+    if (disknr == -1)
+        disknr = disknr_from_volname(name);
+    if (disknr == -1)
+        return FALSE;
+
+    return disk_change(disknr);
+}
+
+void hook_VolumeRequestHook(void);
+asm (
+"    .text; .align 2                    \n"
+"_hook_VolumeRequestHook:               \n"
+"    movem.l d1/a0-a1,-(sp)             \n"
+"    move.l  d1,-(sp)                   \n"
+"    jbsr    _c_VolumeRequestHook       \n"
+"    lea.l   4(sp),sp                   \n"
+"    cmpi.l  #-1,d0                     \n"
+"    jeq     1f                         \n"
+"    movem.l (sp)+,d1/a0-a1             \n"
+"    rts                                \n"
+"1:  movem.l (sp)+,d1/a0-a1             \n"
+"    dc.w    0x4ef9,0x0,0x0             \n"
+);
+
+LONG c_VolumeRequestHook(uint32_t d1) attribute_used;
+LONG c_VolumeRequestHook(uint32_t d1)
+{
+    char *name = (char *)d1;
+
+    dbg("VolumeRequestHook [%s] -> ", name);
+
+    if (!disk_change_from_volreq(name)) {
+        dbg("pass\n");
+        return -1;
+    }
+
+    dbg("retry\n");
+    return 0;
+}
+#endif
+
 void hook_DisplayAlert(void);
 asm (
 "    .text; .align 2                \n"
@@ -874,6 +924,20 @@ int main(void)
         target = (uint32_t)SetFunction((struct Library *)DOSBase, -0x54,
                                        (APTR)hook_Lock);
         p = (uint16_t *)hook_Lock;
+        while (*p++ != 0x4ef9)
+            continue;
+        *p++ = target >> 16;
+        *p++ = target;
+        Permit();
+    }
+#endif
+
+#ifdef HOOK_VOLUME_REQUEST
+    if (dos->lib_Version >= 47) {
+        Forbid();
+        target = (uint32_t)SetFunction((struct Library *)DOSBase, -0x3f6,
+                                       (APTR)hook_VolumeRequestHook);
+        p = (uint16_t *)hook_VolumeRequestHook;
         while (*p++ != 0x4ef9)
             continue;
         *p++ = target >> 16;

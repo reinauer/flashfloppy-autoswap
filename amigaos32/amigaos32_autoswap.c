@@ -5,6 +5,7 @@
 #define VOLNAME_PREFIX ""
 #define IMAGE_BY_NAME 1
 #define HOOK_LOCK 1
+#define HOOK_VOLUME_REQUEST 1
 #define PRISTINE_NAMEBUF 1
 
 #include "../shared/amigados_autoswap.c"
@@ -50,6 +51,36 @@ enum {
     DISK_MODULES_A4000D,
     DISK_MODULES_A4000T,
     DISK_MODULES_CD32,
+    DISK_UPDATE_323,
+    DISK_CLASSES_323,
+    DISK_DISKDOCTOR_323,
+    DISK_EXTRAS_323,
+    DISK_ICONS_4COLOR_32,
+    DISK_LOCALE_323_CZ,
+    DISK_LOCALE_323_DK,
+    DISK_LOCALE_323_DE,
+    DISK_LOCALE_323_EN,
+    DISK_LOCALE_323_UK,
+    DISK_LOCALE_323_ES,
+    DISK_LOCALE_323_FR,
+    DISK_LOCALE_323_GR,
+    DISK_LOCALE_323_IT,
+    DISK_LOCALE_323_NL,
+    DISK_LOCALE_323_NO,
+    DISK_LOCALE_323_PL,
+    DISK_LOCALE_323_PT,
+    DISK_LOCALE_323_RU,
+    DISK_LOCALE_323_RS,
+    DISK_LOCALE_323_SE,
+    DISK_LOCALE_323_TR,
+    DISK_MODULES_A500_323,
+    DISK_MODULES_A600_323,
+    DISK_MODULES_A1200_323,
+    DISK_MODULES_A2000_323,
+    DISK_MODULES_A3000_323,
+    DISK_MODULES_A4000D_323,
+    DISK_MODULES_A4000T_323,
+    DISK_MODULES_CD32_323,
     NR_DISKS
 };
 
@@ -89,6 +120,36 @@ static const struct disk_image disk_images[NR_DISKS] = {
     [DISK_MODULES_A4000D]= { "ModulesA4000D_3.2", "modulesa4000d_3.2.adf" },
     [DISK_MODULES_A4000T]= { "ModulesA4000T_3.2", "modulesa4000t_3.2.adf" },
     [DISK_MODULES_CD32]  = { "ModulesCD32_3.2",   "modulescd32_3.2.adf" },
+    [DISK_UPDATE_323]    = { "Update3.2.3",        "Update3.2.3.adf" },
+    [DISK_CLASSES_323]   = { "Classes3.2.3",       "Classes3.2.3.adf" },
+    [DISK_DISKDOCTOR_323]= { "DiskDoctor3.2.3",    "DiskDoctor3.2.3.adf" },
+    [DISK_EXTRAS_323]    = { "Extras3.2.3",        "Extras3.2.3.adf" },
+    [DISK_ICONS_4COLOR_32] = { "4ColorIcons3.2",   "4ColorIcons3.2.adf" },
+    [DISK_LOCALE_323_CZ] = { "Locale3.2.3-CZ",     "Locale3.2.3-CZ.adf" },
+    [DISK_LOCALE_323_DK] = { "Locale3.2.3-DK",     "Locale3.2.3-DK.adf" },
+    [DISK_LOCALE_323_DE] = { "Locale3.2.3-DE",     "Locale3.2.3-DE.adf" },
+    [DISK_LOCALE_323_EN] = { "Locale3.2.3-EN",     "Locale3.2.3-EN.adf" },
+    [DISK_LOCALE_323_UK] = { "Locale3.2.3-UK",     "Locale3.2.3-UK.adf" },
+    [DISK_LOCALE_323_ES] = { "Locale3.2.3-ES",     "Locale3.2.3-ES.adf" },
+    [DISK_LOCALE_323_FR] = { "Locale3.2.3-FR",     "Locale3.2.3-FR.adf" },
+    [DISK_LOCALE_323_GR] = { "Locale3.2.3-GR",     "Locale3.2.3-GR.adf" },
+    [DISK_LOCALE_323_IT] = { "Locale3.2.3-IT",     "Locale3.2.3-IT.adf" },
+    [DISK_LOCALE_323_NL] = { "Locale3.2.3-NL",     "Locale3.2.3-NL.adf" },
+    [DISK_LOCALE_323_NO] = { "Locale3.2.3-NO",     "Locale3.2.3-NO.adf" },
+    [DISK_LOCALE_323_PL] = { "Locale3.2.3-PL",     "Locale3.2.3-PL.adf" },
+    [DISK_LOCALE_323_PT] = { "Locale3.2.3-PT",     "Locale3.2.3-PT.adf" },
+    [DISK_LOCALE_323_RU] = { "Locale3.2.3-RU",     "Locale3.2.3-RU.adf" },
+    [DISK_LOCALE_323_RS] = { "Locale3.2.3-RS",     "Locale3.2.3-RS.adf" },
+    [DISK_LOCALE_323_SE] = { "Locale3.2.3-SE",     "Locale3.2.3-SE.adf" },
+    [DISK_LOCALE_323_TR] = { "Locale3.2.3-TR",     "Locale3.2.3-TR.adf" },
+    [DISK_MODULES_A500_323]  = { "ModulesA500_3.2.3",   "ModulesA500_3.2.3.adf" },
+    [DISK_MODULES_A600_323]  = { "ModulesA600_3.2.3",   "ModulesA600_3.2.3.adf" },
+    [DISK_MODULES_A1200_323] = { "ModulesA1200_3.2.3",  "ModulesA1200_3.2.3.adf" },
+    [DISK_MODULES_A2000_323] = { "ModulesA2000_3.2.3",  "ModulesA2000_3.2.3.adf" },
+    [DISK_MODULES_A3000_323] = { "ModulesA3000_3.2.3",  "ModulesA3000_3.2.3.adf" },
+    [DISK_MODULES_A4000D_323]= { "ModulesA4000D_3.2.3", "ModulesA4000D_3.2.3.adf" },
+    [DISK_MODULES_A4000T_323]= { "ModulesA4000T_3.2.3", "ModulesA4000T_3.2.3.adf" },
+    [DISK_MODULES_CD32_323]  = { "ModulesCD32_3.2.3",   "ModulesCD32_3.2.3.adf" },
 };
 
 struct disk_alias {
